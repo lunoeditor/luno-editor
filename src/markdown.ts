@@ -1,8 +1,35 @@
 import MarkdownIt from 'markdown-it';
 import { defaultMarkdownSerializer, MarkdownSerializer, type MarkdownSerializerState } from 'prosemirror-markdown';
-import type { Node } from 'prosemirror-model';
+import type { Mark, Node } from 'prosemirror-model';
+import { safeCss } from './url';
 
 const markdownIt = new MarkdownIt('default', { html: false, linkify: true });
+
+/**
+ * Formatting that Markdown cannot express travels as HTML. Raw HTML stays off: only these
+ * exact tags are read back, and they are rebuilt from a checked style value.
+ */
+const INLINE_TAG = /^<(\/)?(u|sub|sup|mark|span)(?: style="(color|background-color|font-size|font-family): ([^"<>]*)")?>/;
+
+markdownIt.inline.ruler.before('autolink', 'luno_tags', (state, silent) => {
+  if (state.src.charCodeAt(state.pos) !== 0x3c) return false;
+  const match = INLINE_TAG.exec(state.src.slice(state.pos));
+  if (!match) return false;
+  const [all, closing, tag, property, raw] = match;
+  let style = '';
+  if (property) {
+    const value = safeCss(raw!.replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+    if (closing || !value) return false;
+    style = ` style="${property}: ${escapeAttribute(value)}"`;
+  }
+  if (!silent) state.push('html_inline', '', 0).content = `<${closing ?? ''}${tag}${style}>`;
+  state.pos += all.length;
+  return true;
+});
+
+function escapeAttribute(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
 
 /** Markdown is turned into HTML first, so it passes through the same parser and sanitizers as HTML. */
 export function markdownToHTML(source: string): string {
@@ -40,7 +67,7 @@ export function markdownToHTML(source: string): string {
 const base = defaultMarkdownSerializer;
 const plain = { open: '', close: '' };
 
-function writeTable(state: MarkdownSerializerState, table: Node) {
+function writeTable(serializer: MarkdownSerializer, state: MarkdownSerializerState, table: Node) {
   const rows: string[][] = [];
   table.forEach((row) => {
     const cells: string[] = [];
@@ -61,7 +88,18 @@ function writeTable(state: MarkdownSerializerState, table: Node) {
   state.closeBlock(table);
 }
 
-const serializer: MarkdownSerializer = new MarkdownSerializer(
+function createSerializer(html: boolean): MarkdownSerializer {
+  const tag = (name: string, property?: string, attr?: string) => {
+    if (!html) return plain;
+    return {
+      open: (_state: MarkdownSerializerState, mark: Mark) =>
+        property ? `<${name} style="${property}: ${escapeAttribute(String(mark.attrs[attr!]))}">` : `<${name}>`,
+      close: `</${name}>`,
+      mixable: true,
+      expelEnclosingWhitespace: true,
+    };
+  };
+  const serializer: MarkdownSerializer = new MarkdownSerializer(
   {
     paragraph: base.nodes.paragraph!,
     heading: base.nodes.heading!,
@@ -122,7 +160,7 @@ const serializer: MarkdownSerializer = new MarkdownSerializer(
       state.text(`@${node.attrs.label}`);
     },
     bookmark() {},
-    table: writeTable,
+    table: (state, node) => writeTable(serializer, state, node),
   },
   {
     strong: base.marks.strong!,
@@ -130,17 +168,29 @@ const serializer: MarkdownSerializer = new MarkdownSerializer(
     link: base.marks.link!,
     code: base.marks.code!,
     strike: { open: '~~', close: '~~', mixable: true, expelEnclosingWhitespace: true },
-    // Markdown has no syntax for these; the text is kept.
-    underline: plain,
-    subscript: plain,
-    superscript: plain,
-    text_color: plain,
-    highlight: plain,
-    font_size: plain,
-    font_family: plain,
+    // Markdown has no syntax for these.
+    underline: tag('u'),
+    subscript: tag('sub'),
+    superscript: tag('sup'),
+    text_color: tag('span', 'color', 'color'),
+    highlight: tag('mark', 'background-color', 'color'),
+    font_size: tag('span', 'font-size', 'size'),
+    font_family: tag('span', 'font-family', 'family'),
   },
-);
+  // Text that merely looks like one of those tags stays text.
+  html ? { escapeExtraCharacters: /<(?=\/?(?:u|sub|sup|mark|span)\b)/g } : {},
+  );
+  return serializer;
+}
 
-export function docToMarkdown(doc: Node): string {
-  return serializer.serialize(doc, { tightLists: true });
+const withHTML = createSerializer(true);
+const plainText = createSerializer(false);
+
+export interface MarkdownOptions {
+  /** Write underline, sub/superscript, colors and fonts as HTML tags (default). `false` drops them. */
+  html?: boolean;
+}
+
+export function docToMarkdown(doc: Node, { html = true }: MarkdownOptions = {}): string {
+  return (html ? withHTML : plainText).serialize(doc, { tightLists: true });
 }

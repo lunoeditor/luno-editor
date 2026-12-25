@@ -17,6 +17,13 @@
   <img src="https://img.shields.io/badge/built%20on-ProseMirror-222.svg" alt="Built on ProseMirror">
 </p>
 
+<p align="center">
+  <a href="https://lunoeditor.github.io/luno-editor/"><strong>Live demo</strong></a> ·
+  <a href="./CHANGELOG.md">Changelog</a> ·
+  <a href="./CONTRIBUTING.md">Contributing</a> ·
+  <a href="./SECURITY.md">Security</a>
+</p>
+
 ---
 
 <p align="center">
@@ -112,7 +119,7 @@ new LunoEditor('#c', { type: 'balloon' }); // toolbar appears on selection
 ```ts
 editor.getData();                 // HTML
 editor.setData('<h1>Title</h1>'); // { silent: true } skips the change event
-editor.getMarkdown();
+editor.getMarkdown(); // { html: false } leaves HTML tags out
 editor.setMarkdown('# Title');
 editor.getText();
 editor.getStats();                // { words, characters }
@@ -210,7 +217,11 @@ npm install
 npm run build
 npm run typecheck
 npm test
+npm run test:e2e   # browser tests, after: npx playwright install
+npm run demo       # the demo site
 ```
+
+Markdown has no syntax for underline, colors or fonts, so `getMarkdown()` writes them as HTML tags and `setMarkdown()` reads them back.
 
 Releasing: bump `version` in `package.json`, then publish a GitHub release. The `Publish to npm` workflow uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no token is stored. Add this repository and `publish.yml` as a trusted publisher in the package settings on npm, and allow `npm publish`.
 

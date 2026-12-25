@@ -8,7 +8,7 @@ import { commands as coreCommands, isActive } from './commands';
 import { createTranslator, type Language, type MessageKey, type Translator } from './i18n';
 import { buildInputRules } from './inputrules';
 import { buildKeymaps } from './keymap';
-import { docToMarkdown, markdownToHTML } from './markdown';
+import { docToMarkdown, markdownToHTML, type MarkdownOptions } from './markdown';
 import { nodeViews } from './nodeviews';
 import { cleanPastedHTML } from './paste';
 import { placeholderPlugin } from './plugins/placeholder';
@@ -184,8 +184,8 @@ export class LunoEditor {
     if (this.isSourceMode) this.fillSource();
   }
 
-  getMarkdown(): string {
-    return docToMarkdown(this.isSourceMode ? parseHTML(this.getData(), schema) : this.view.state.doc);
+  getMarkdown(options?: MarkdownOptions): string {
+    return docToMarkdown(this.isSourceMode ? parseHTML(this.getData(), schema) : this.view.state.doc, options);
   }
 
   setMarkdown(markdown: string) {
@@ -305,7 +305,7 @@ export class LunoEditor {
     const anchor =
       this.toolbar?.element.querySelector<HTMLElement>('[data-item="link"]') ??
       (window.getSelection()?.anchorNode?.parentElement || this.element);
-    this.popover.open(anchor, linkPanel(this));
+    this.popover.open(anchor, linkPanel(this), this.t('link'));
   }
 
   async insertImageFile(file: File): Promise<boolean> {
@@ -340,6 +340,7 @@ export class LunoEditor {
       document.documentElement.classList.remove('luno-scroll-lock');
     }
     this.popover.close();
+    this.releaseSelectionGuard();
     this.view.destroy();
     this.element.remove();
     this.emit('destroy');
@@ -412,6 +413,15 @@ export class LunoEditor {
     this.counter.textContent = `${words} ${this.t('words')} · ${characters} ${this.t('characters')}`;
   }
 
+  /**
+   * prosemirror-view leaves a `selectionchange` listener on the document after a block has
+   * been selected, which keeps the destroyed editor in memory.
+   */
+  private releaseSelectionGuard() {
+    const guard = (this.view as unknown as { input?: { hideSelectionGuard?: () => void } }).input?.hideSelectionGuard;
+    if (guard) this.view.dom.ownerDocument.removeEventListener('selectionchange', guard);
+  }
+
   private bindEvents() {
     this.element.addEventListener('focusin', () => {
       this.element.classList.add('luno-focused');
@@ -462,13 +472,14 @@ export class LunoEditor {
     const suggestions: Plugin[] = [];
     if (this.options.slashCommands !== false) {
       suggestions.push(
-        suggestionPlugin({ trigger: '/', startOfBlock: true, host, items: (q) => this.slashItems(q) }),
+        suggestionPlugin({ trigger: '/', label: this.t('blockMenu'), startOfBlock: true, host, items: (q) => this.slashItems(q) }),
       );
     }
     if (mention) {
       suggestions.push(
         suggestionPlugin({
           trigger: '@',
+          label: this.t('mentionMenu'),
           host,
           items: async (query) =>
             (await mention.feed(query)).map((item) => ({

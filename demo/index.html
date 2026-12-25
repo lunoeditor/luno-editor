@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Luno Editor · open-source rich text editor demo</title>
+    <meta name="description" content="Try Luno Editor, an MIT-licensed rich text editor, with ten themes, three layouts and two languages." />
+    <link rel="icon" href="../assets/logo.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="page">
+      <header>
+        <h1><img src="../assets/logo.svg" width="32" height="32" alt="" /> Luno Editor</h1>
+        <p>An open-source rich text editor under the MIT license. Pick a theme and start typing.</p>
+        <nav aria-label="Project links">
+          <code>npm install luno-editor luno-editor-theme</code>
+          <a href="https://github.com/lunoeditor/luno-editor">GitHub</a>
+          <a href="https://www.npmjs.com/package/luno-editor">npm</a>
+        </nav>
+      </header>
+
+      <div class="themes" role="group" aria-label="Themes"></div>
+
+      <div class="options">
+        <label>
+          Type
+          <select id="type">
+            <option value="classic">Classic</option>
+            <option value="inline">Inline</option>
+            <option value="balloon">Balloon</option>
+          </select>
+        </label>
+        <label>
+          Language
+          <select id="language">
+            <option value="en">English</option>
+            <option value="vi">Tiếng Việt</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="read-only" /> Read-only</label>
+        <span class="status" id="words"></span>
+      </div>
+
+      <div id="editor-host"></div>
+
+      <section class="output" aria-label="Output">
+        <div class="tabs">
+          <button type="button" data-output="html" aria-pressed="true">HTML</button>
+          <button type="button" data-output="markdown" aria-pressed="false">Markdown</button>
+        </div>
+        <pre id="code" tabindex="0"></pre>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -113,6 +113,8 @@ class TodoItemView implements NodeView {
 
   private apply() {
     this.checkbox.checked = this.node.attrs.checked;
+    // The checkbox is named after its own line.
+    this.checkbox.setAttribute('aria-label', this.node.firstChild?.textContent || '☐');
     this.dom.setAttribute('data-checked', String(this.node.attrs.checked));
   }
 

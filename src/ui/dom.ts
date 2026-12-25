@@ -38,9 +38,9 @@ export class Popover {
     this.open(anchor, content());
   }
 
-  open(anchor: HTMLElement, content: HTMLElement) {
+  open(anchor: HTMLElement, content: HTMLElement, label = anchor.getAttribute('aria-label')) {
     this.close();
-    const element = h('div', { class: 'luno-popover', role: 'dialog' }, content);
+    const element = h('div', { class: 'luno-popover', role: 'dialog', 'aria-label': label }, content);
     const rect = anchor.getBoundingClientRect();
     this.host.appendChild(element);
     placeAt(element, this.host, rect.left, rect.bottom + 4);

@@ -2,3 +2,6 @@ node_modules/
 dist/
 dist-demo/
 *.tsbuildinfo
+test-results/
+playwright-report/
+dist-e2e/

@@ -6,5 +6,5 @@ export default defineConfig({
     rolldownOptions: { external: [/^prosemirror-/, 'markdown-it'] },
     sourcemap: true,
   },
-  test: { environment: 'jsdom', setupFiles: ['test/setup.ts'] },
+  test: { environment: 'jsdom', setupFiles: ['test/setup.ts'], include: ['test/**/*.test.ts'] },
 } as never);

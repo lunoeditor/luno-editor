@@ -1,6 +1,6 @@
 import { InputRule, inputRules, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules';
 import type { Schema } from 'prosemirror-model';
-import type { EditorState, Plugin, Transaction } from 'prosemirror-state';
+import { EditorState, type Plugin, type Transaction } from 'prosemirror-state';
 import { commands } from './commands';
 
 const inCaption = (state: EditorState) => state.selection.$from.parent.type.name === 'image';
@@ -13,8 +13,27 @@ interface RuleInternals {
 /** Block shortcuts must not replace an image whose caption is being typed. */
 function outsideCaptions(rule: InputRule): InputRule {
   const { match, handler } = rule as unknown as RuleInternals;
-  return new InputRule(match, (state, found, start, end) =>
-    inCaption(state) ? null : handler(state, found, start, end),
+  return new InputRule(
+    match,
+    (state, found, start, end) => (inCaption(state) ? null : handler(state, found, start, end)),
+    rule as unknown as { inCode?: boolean; inCodeMark?: boolean; undoable?: boolean },
+  );
+}
+
+/**
+ * Shortcuts apply to typing inside one block. Over a selection that spans blocks, or the
+ * whole document, the text is simply typed.
+ */
+function withinOneBlock(rule: InputRule): InputRule {
+  const { match, handler } = rule as unknown as RuleInternals;
+  const options = rule as unknown as { inCode?: boolean; inCodeMark?: boolean; undoable?: boolean };
+  return new InputRule(
+    match,
+    (state, found, start, end) => {
+      const { $from, $to } = state.selection;
+      return $from.parent.isTextblock && $from.sameParent($to) ? handler(state, found, start, end) : null;
+    },
+    options,
   );
 }
 
@@ -26,11 +45,12 @@ function markRule(regexp: RegExp, markName: string): InputRule {
       const [full, wrapped, inner] = match as unknown as [string, string, string];
       const from = start + full.indexOf(wrapped);
       // An IME or autocorrect can deliver several characters at once, none of them in the document yet.
-      if (from > end) return null;
+      const typedAt = state.selection.from;
+      if (from > typedAt) return null;
       const marker = (wrapped.length - inner.length) / 2;
       const innerEnd = from + marker + inner.length;
       const tr =
-        innerEnd <= end
+        innerEnd <= typedAt
           ? state.tr.delete(innerEnd, end).delete(from, from + marker)
           : state.tr.replaceWith(from, end, state.schema.text(inner, state.doc.resolve(from).marks()));
       const type = state.schema.marks[markName]!;
@@ -58,7 +78,9 @@ export function buildInputRules(schema: Schema): Plugin {
     ),
     new InputRule(/^\s*\[\s?\]\s$/, (state, _match, start, end) => {
       const tr = state.tr.delete(start, end);
-      commands.todoList()(state.apply(tr), (converted) => converted.steps.forEach((step) => tr.step(step)));
+      // A state without plugins, so that nothing appends steps of its own.
+      const scratch = EditorState.create({ doc: tr.doc, selection: tr.selection });
+      commands.todoList()(scratch, (converted) => converted.steps.forEach((step) => tr.step(step)));
       return tr;
     }),
     // The dash rule below turns "--" into "—" first.
@@ -77,7 +99,8 @@ export function buildInputRules(schema: Schema): Plugin {
       const url = match[1]!;
       const from = start + match[0].indexOf(url);
       const href = url.startsWith('www.') ? `https://${url}` : url;
-      return state.tr.insertText(' ', end).addMark(from, from + url.length, state.schema.marks.link!.create({ href }));
+      if (from + url.length > state.selection.from) return null;
+      return state.tr.insertText(' ', state.selection.from, end).addMark(from, from + url.length, state.schema.marks.link!.create({ href }));
     },
   );
 
@@ -97,6 +120,6 @@ export function buildInputRules(schema: Schema): Plugin {
       textRule(/!=$/, '≠'),
       textRule(/\.\.\.$/, '…'),
       textRule(/--$/, '—'),
-    ],
+    ].map(withinOneBlock),
   });
 }

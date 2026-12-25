@@ -10,6 +10,8 @@ export interface SuggestionItem {
 
 export interface SuggestionOptions {
   trigger: string;
+  /** Accessible name of the menu. */
+  label: string;
   /** Only open when the trigger is the first thing in the block. */
   startOfBlock?: boolean;
   items(query: string): SuggestionItem[] | Promise<SuggestionItem[]>;
@@ -18,10 +20,10 @@ export interface SuggestionOptions {
 }
 
 /** A keyboard-driven menu opened by typing a character such as "/" or "@". */
-export function suggestionPlugin({ trigger, startOfBlock, items, host }: SuggestionOptions): Plugin {
+export function suggestionPlugin({ trigger, label, startOfBlock, items, host }: SuggestionOptions): Plugin {
   const escaped = trigger.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
   const pattern = new RegExp(`${startOfBlock ? '^' : '(?:^|\\s)'}${escaped}([^\\s${escaped}]{0,30})$`, 'u');
-  const menu = h('div', { class: 'luno-popover luno-suggestions', role: 'listbox' });
+  const menu = h('div', { class: 'luno-popover luno-suggestions', role: 'listbox', 'aria-label': label });
   let list: SuggestionItem[] = [];
   let selected = 0;
   let range: { from: number; to: number; query: string } | null = null;

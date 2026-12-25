@@ -1,6 +1,6 @@
 {
   "name": "luno-editor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Open-source rich text editor built on ProseMirror",
   "keywords": [
     "editor",
@@ -37,7 +37,10 @@
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "demo": "vite demo --open",
+    "build:demo": "vite build demo --base ./ --outDir ../dist-demo --emptyOutDir",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "markdown-it": "^14.1.0",
@@ -55,8 +58,12 @@
     "prosemirror-view": "^1.45.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@types/markdown-it": "^14.2.0",
+    "@types/node": "^24.19.5",
     "jsdom": "^31.3.0",
+    "luno-editor-theme": "^0.1.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

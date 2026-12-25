@@ -258,3 +258,81 @@ describe('tools', () => {
     expect(() => make('', { toolbar: ['nope'] })).toThrow('nope');
   });
 });
+
+describe('Markdown formatting', () => {
+  const rich =
+    '<p><u>under</u> H<sub>2</sub>O x<sup>2</sup> <span style="color: #e53935">red</span> ' +
+    '<mark style="background-color: #fff59d">hot</mark> <span style="font-size: 24px">big</span></p>';
+
+  it('survives a round trip', () => {
+    const source = make(rich);
+    const markdown = source.getMarkdown();
+    expect(markdown).toContain('<u>under</u> H<sub>2</sub>O');
+    const before = source.getData();
+    source.setMarkdown(markdown);
+    expect(source.getData()).toBe(before);
+  });
+
+  it('keeps a font family with quotes', () => {
+    make('<p><span style="font-family: &quot;Courier New&quot;, monospace">code</span></p>');
+    const before = editor.getData();
+    editor.setMarkdown(editor.getMarkdown());
+    expect(editor.getData()).toBe(before);
+  });
+
+  it('can leave the tags out', () => {
+    expect(make(rich).getMarkdown({ html: false })).toBe('under H2O x2 red hot big');
+  });
+
+  it('keeps typed tags as text', () => {
+    make('<p>write &lt;u&gt;this&lt;/u&gt; literally</p>');
+    editor.setMarkdown(editor.getMarkdown());
+    expect(editor.getData()).toBe('<p>write &lt;u&gt;this&lt;/u&gt; literally</p>');
+  });
+
+  it('accepts nothing but the listed tags', () => {
+    for (const attack of [
+      '<img src=x onerror=alert(1)>',
+      '<u onclick="alert(1)">x</u>',
+      '<span style="color: url(javascript:alert(1))">x</span>',
+      '<span style="color: red; background: url(//evil)">x</span>',
+      '<mark style="background-color: red" onmouseover="alert(1)">x</mark>',
+    ]) {
+      const html = markdownToHTML(attack);
+      const body = new DOMParser().parseFromString(html, 'text/html').body;
+      expect(body.querySelector('img, [onclick], [onmouseover], [style*="url"]'), attack).toBeNull();
+    }
+  });
+});
+
+describe('shortcuts over a selection', () => {
+  const selectAll = () => editor.execute('selectAll');
+  /** The whole text in one input, over the selection. */
+  const chunk = (text: string) => {
+    const { view } = editor;
+    const { from, to } = view.state.selection;
+    const insert = () => view.state.tr.insertText(text, from, to);
+    if (!view.someProp('handleTextInput', (handle) => handle(view, from, to, text, insert))) view.dispatch(insert());
+  };
+
+  it('types plain text when the whole document is selected', () => {
+    make('<h1>Title</h1>');
+    selectAll();
+    expect(() => chunk('---')).not.toThrow();
+    expect(editor.getData()).toBe('<p>---</p>');
+  });
+
+  it('leaves a selection across blocks to normal typing', () => {
+    make('<p>one</p><p>two</p>');
+    editor.view.dispatch(editor.view.state.tr.setSelection(TextSelection.create(editor.view.state.doc, 1, 9)));
+    chunk('[ ] ');
+    expect(editor.getData()).toBe('<p>[ ] </p>');
+  });
+
+  it('replaces the selection with the space that completes a link', () => {
+    make('<p>see https://example.com NEXT</p>');
+    editor.view.dispatch(editor.view.state.tr.setSelection(TextSelection.create(editor.view.state.doc, 24, 29)));
+    chunk(' ');
+    expect(editor.getData()).toBe('<p>see <a href="https://example.com">https://example.com</a> </p>');
+  });
+});
