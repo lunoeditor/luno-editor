@@ -18,6 +18,10 @@
 
 ---
 
+<p align="center">
+  <img src="assets/screenshots/editor.png" width="860" alt="Luno Editor with its toolbar, headings, to-do list and an image">
+</p>
+
 ## Why Luno?
 
 - **MIT, everything included.** No premium tier, no license key, no watermark. Ship it in open or closed source.
@@ -25,6 +29,14 @@
 - **Clean, predictable output.** Semantic HTML backed by a strict document model, plus Markdown both ways.
 - **Framework free.** Plain DOM and TypeScript, with [first-class Solid bindings](https://github.com/lunoeditor/luno-editor-solid).
 - **Yours to restyle.** CSS variables all the way down, and [ten ready-made themes](https://github.com/lunoeditor/luno-editor-theme).
+
+## Screenshots
+
+| Slash commands | Table tools |
+| --- | --- |
+| ![The slash command menu](assets/screenshots/slash-menu.png) | ![The toolbar for editing a table](assets/screenshots/table-tools.png) |
+| **Image tools** | **Find and replace** |
+| ![Aligning and resizing an image](assets/screenshots/image-tools.png) | ![Find and replace with highlighted matches](assets/screenshots/find-replace.png) |
 
 ## Install
 
@@ -204,7 +216,7 @@ npm run typecheck
 npm test
 ```
 
-Publishing a GitHub release runs the `Publish to npm` workflow, which needs an `NPM_TOKEN` repository secret.
+Releasing: bump `version` in `package.json`, then publish a GitHub release. The `Publish to npm` workflow uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no token is stored. The first version has to be published by hand (`npm run build && npm publish --access public`). After that, add this repository and `publish.yml` as a trusted publisher in the package settings, and allow `npm publish`.
 
 ## License
 
