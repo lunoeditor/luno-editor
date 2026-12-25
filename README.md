@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/lunoeditor/luno-editor/actions/workflows/ci.yml"><img src="https://github.com/lunoeditor/luno-editor/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://www.npmjs.com/package/luno-editor"><img src="https://img.shields.io/npm/v/luno-editor.svg" alt="npm version"></a>
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license">
   <img src="https://img.shields.io/badge/TypeScript-ready-3178c6.svg" alt="TypeScript">
   <img src="https://img.shields.io/badge/built%20on-ProseMirror-222.svg" alt="Built on ProseMirror">
@@ -27,7 +28,7 @@
 - **MIT, everything included.** No premium tier, no license key, no watermark. Ship it in open or closed source.
 - **A full UI out of the box.** One line gives you a toolbar, floating menus, find and replace and a status bar.
 - **Clean, predictable output.** Semantic HTML backed by a strict document model, plus Markdown both ways.
-- **Framework free.** Plain DOM and TypeScript, with [first-class Solid bindings](https://github.com/lunoeditor/luno-editor-solid).
+- **Framework free.** Plain DOM and TypeScript, with bindings for [React](https://github.com/lunoeditor/luno-editor-react), [Vue](https://github.com/lunoeditor/luno-editor-vue), [Svelte](https://github.com/lunoeditor/luno-editor-svelte) and [Solid](https://github.com/lunoeditor/luno-editor-solid).
 - **Yours to restyle.** CSS variables all the way down, and [ten ready-made themes](https://github.com/lunoeditor/luno-editor-theme).
 
 ## Screenshots
@@ -43,14 +44,6 @@
 ```bash
 npm install luno-editor
 ```
-
-> **Not on npm yet.** Until the first release, build it from source and install the folder:
->
-> ```bash
-> git clone https://github.com/lunoeditor/luno-editor
-> cd luno-editor && npm install && npm run build
-> cd ../your-app && npm install ../luno-editor
-> ```
 
 ## Quick start
 
@@ -206,6 +199,9 @@ Real-time collaboration, comments, track changes, revision history, PDF and Word
 | **luno-editor** | The editor |
 | [luno-editor-theme](https://github.com/lunoeditor/luno-editor-theme) | Ten themes |
 | [luno-editor-solid](https://github.com/lunoeditor/luno-editor-solid) | Solid 2 bindings |
+| [luno-editor-react](https://github.com/lunoeditor/luno-editor-react) | React bindings |
+| [luno-editor-vue](https://github.com/lunoeditor/luno-editor-vue) | Vue 3 bindings |
+| [luno-editor-svelte](https://github.com/lunoeditor/luno-editor-svelte) | Svelte 5 bindings |
 
 ## Development
 
@@ -216,7 +212,7 @@ npm run typecheck
 npm test
 ```
 
-Releasing: bump `version` in `package.json`, then publish a GitHub release. The `Publish to npm` workflow uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no token is stored. The first version has to be published by hand (`npm run build && npm publish --access public`). After that, add this repository and `publish.yml` as a trusted publisher in the package settings, and allow `npm publish`.
+Releasing: bump `version` in `package.json`, then publish a GitHub release. The `Publish to npm` workflow uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no token is stored. Add this repository and `publish.yml` as a trusted publisher in the package settings on npm, and allow `npm publish`.
 
 ## License
 
