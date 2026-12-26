@@ -1,16 +1,17 @@
 /// <reference types="vite/client" />
 import { themes, type ThemeName } from 'luno-editor-theme';
 import { LunoEditor, type LunoOptions } from '../src';
-import guide from './content/guide.md?raw';
 import { find, findAll, isDark, onModeChange, pageTheme } from './site/common';
-import { codeBlock, highlight } from './site/highlight';
+import { highlight } from './site/highlight';
+import { startSky } from './site/hero';
 import { people, sample } from './sample';
 
 const host = find('#editor-host');
 const typeSelect = find<HTMLSelectElement>('#type');
 const toolbarSelect = find<HTMLSelectElement>('#toolbar');
 const languageSelect = find<HTMLSelectElement>('#language');
-const readOnly = find<HTMLInputElement>('#read-only');
+const themeSelect = find<HTMLSelectElement>('#theme');
+const readOnly = find<HTMLSelectElement>('#read-only');
 const output = find('#output');
 
 const BASIC = ['undo', 'redo', '|', 'heading', 'bold', 'italic', 'link', '|', 'bulletList', 'orderedList', 'table'];
@@ -28,7 +29,7 @@ function configCode() {
     toolbarSelect.value === 'basic' && `  toolbar: [${BASIC.map((i) => `'${i}'`).join(', ')}],`,
     toolbarSelect.value === 'none' && '  toolbar: false,',
     languageSelect.value !== 'en' && `  language: '${languageSelect.value}',`,
-    readOnly.checked && '  readOnly: true,',
+    readOnly.value && '  readOnly: true,',
   ].filter(Boolean);
   return `import { LunoEditor } from 'luno-editor';
 import 'luno-editor/style.css';
@@ -62,7 +63,7 @@ function create(data: string) {
       feed: (query) => people.filter((p) => p.label.toLocaleLowerCase().startsWith(query.toLocaleLowerCase())),
     },
   });
-  editor.setReadOnly(readOnly.checked);
+  editor.setReadOnly(!!readOnly.value);
   editor.on('change', show);
   show();
 }
@@ -70,6 +71,10 @@ function create(data: string) {
 function selectTheme(name: ThemeName) {
   theme = name;
   editor?.setTheme(name);
+  stage.setTheme(name);
+  themeSelect.value = name;
+  const about = themes.find((item) => item.name === name)!;
+  find('#theme-about').textContent = `${about.label}: ${about.description}.`;
   for (const button of findAll('[data-theme]')) {
     button.setAttribute('aria-pressed', String(button.dataset.theme === name));
   }
@@ -78,37 +83,45 @@ function selectTheme(name: ThemeName) {
 
 const conic = ([a, b, c]: readonly string[]) => `conic-gradient(${a} 0 33%, ${b} 0 66%, ${c} 0)`;
 
-for (const item of themes) {
-  const chip = document.createElement('button');
-  chip.type = 'button';
-  chip.title = item.description;
-  chip.dataset.theme = item.name;
-  chip.innerHTML = `<span class="dot"></span>${item.label}`;
-  chip.querySelector<HTMLElement>('.dot')!.style.background = conic(item.swatch);
-  chip.addEventListener('click', () => {
+function themeButton(name: ThemeName) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.theme = name;
+  button.addEventListener('click', () => {
     picked = true;
-    selectTheme(item.name);
+    selectTheme(name);
   });
-  find('.themes').append(chip);
-
-  // The gallery shows each theme's real editor styles, without a live editor each.
-  const card = document.createElement('button');
-  card.type = 'button';
-  card.className = 'card';
-  card.innerHTML = `<span class="preview luno" data-luno-theme="${item.name}" aria-hidden="true"><span class="luno-toolbar"><b>B</b><i>I</i><u>U</u></span><span class="luno-content"><strong>Aa</strong><span>The quick brown fox</span></span></span><span class="name">${item.label}</span><span class="about">${item.description}</span>`;
-  card.addEventListener('click', () => {
-    picked = true;
-    selectTheme(item.name);
-    find('#playground').scrollIntoView();
-  });
-  find('.gallery').append(card);
+  return button;
 }
+
+for (const item of themes) {
+  themeSelect.add(new Option(item.label, item.name));
+
+  const spine = themeButton(item.name);
+  // Each spine wears its theme's own colors and type.
+  spine.setAttribute('aria-label', item.label);
+  spine.innerHTML = `<span class="luno" data-luno-theme="${item.name}">${item.label}</span>`;
+  find('.shelf').appendChild(document.createElement('li')).append(spine);
+}
+
+themeSelect.addEventListener('change', () => {
+  picked = true;
+  selectTheme(themeSelect.value as ThemeName);
+});
+
+/** A second editor, above the shelf, to see the chosen theme on. */
+const stage = new LunoEditor(find('#theme-stage'), {
+  theme,
+  toolbar: ['heading', '|', 'bold', 'italic', 'link', '|', 'bulletList', 'todoList', 'table'],
+  statusBar: true,
+  data: '<h2>Notes from the night shift</h2><p>The <strong>quick brown fox</strong> writes <em>after dark</em>, with <a href="https://example.com">a link</a> and <code>inline code</code>.</p><blockquote><p>Every theme is a set of CSS variables.</p></blockquote><ul class="luno-todo-list"><li class="luno-todo-item" data-checked="true"><div><p>Pick a theme</p></div></li><li class="luno-todo-item"><div><p>Make it yours</p></div></li></ul>',
+});
 
 for (const select of [typeSelect, toolbarSelect, languageSelect]) {
   select.addEventListener('change', () => create(editor!.getData()));
 }
 readOnly.addEventListener('change', () => {
-  editor?.setReadOnly(readOnly.checked);
+  editor?.setReadOnly(!!readOnly.value);
   show();
 });
 find('#reset').addEventListener('click', () => create(sample));
@@ -133,16 +146,9 @@ for (const manager of findAll('[data-install]')) {
   });
 }
 
-// The framework examples are the ones in the docs, so there is one copy to keep right.
-const sections: Record<string, string> = { javascript: 'Quick start', react: 'React', vue: 'Vue', svelte: 'Svelte', solid: 'Solid' };
-function showFramework(tab: HTMLElement) {
-  pressed(findAll('[data-framework]'), tab);
-  const section = guide.replace(/\r\n/g, '\n').split(/^## /m).find((part) => part.startsWith(`${sections[tab.dataset.framework!]}\n`))!;
-  const blocks = [...section.matchAll(/```(\w+)\n([\s\S]*?)```/g)];
-  find('#framework-code').innerHTML = blocks.map((block) => codeBlock(block[2]!, block[1]!)).join('');
+for (const code of findAll('.dialects pre code')) {
+  code.innerHTML = highlight(code.textContent!, code.dataset.language!);
 }
-for (const tab of findAll('[data-framework]')) tab.addEventListener('click', () => showFramework(tab));
-showFramework(find('[data-framework]'));
 
 onModeChange(() => {
   if (!picked) selectTheme(isDark() ? 'midnight' : 'aurora');
@@ -150,3 +156,4 @@ onModeChange(() => {
 
 create(sample);
 selectTheme(theme);
+startSky(find('.hero'), find<HTMLCanvasElement>('.sky'), find<HTMLButtonElement>('.motion'), find('.moon'));

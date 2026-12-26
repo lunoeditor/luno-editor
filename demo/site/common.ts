@@ -36,6 +36,14 @@ export function showLinkedSection() {
   document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
 }
 
+// The header takes the hero's night colors until the page is scrolled.
+if (document.body.classList.contains('home')) {
+  const header = find('.topbar');
+  const update = () => header.toggleAttribute('data-night', scrollY < find('.hero').offsetHeight - header.offsetHeight);
+  addEventListener('scroll', update, { passive: true });
+  update();
+}
+
 // ---- search ----------------------------------------------------------------
 
 const dialog = find<HTMLDialogElement>('#search');

@@ -12,7 +12,8 @@
     <!--header-->
     <main id="main">
       <section class="hero">
-        <div class="sky" aria-hidden="true"><i class="moon"></i></div>
+        <canvas class="sky" aria-hidden="true"></canvas>
+        <i class="moon" aria-hidden="true"></i>
         <h1>The rich text editor that <span>comes complete</span></h1>
         <p class="lead">Tables, images, slash commands, mentions, Markdown and ten themes. One package, MIT licensed, nothing locked behind a paid tier.</p>
         <div class="actions">
@@ -28,83 +29,114 @@
           </div>
           <div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code id="install">npm install luno-editor</code></pre></div>
         </div>
+        <button type="button" class="motion" aria-pressed="false">❚❚ Pause animation</button>
       </section>
 
-      <section class="band" id="playground" aria-labelledby="playground-title">
-        <h2 id="playground-title">Playground</h2>
-        <p class="sub">Change anything. The code tab shows what produces what you see.</p>
+      <section class="band play" id="playground" aria-labelledby="playground-title">
+        <h2 id="playground-title" class="hidden">Playground</h2>
+        <p class="sentence">
+          Give me a
+          <select id="type" aria-label="Editor type">
+            <option value="classic">classic</option>
+            <option value="inline">inline</option>
+            <option value="balloon">balloon</option>
+          </select>
+          editor dressed in
+          <select id="theme" aria-label="Theme"></select>,
+          with
+          <select id="toolbar" aria-label="Toolbar">
+            <option value="full">every button</option>
+            <option value="basic">just the basics</option>
+            <option value="none">no toolbar</option>
+          </select>,
+          speaking
+          <select id="language" aria-label="Language">
+            <option value="en">English</option>
+            <option value="vi">Tiếng Việt</option>
+          </select>,
+          that I can
+          <select id="read-only" aria-label="Editing">
+            <option value="">write in</option>
+            <option value="yes">only read</option>
+          </select>.
+        </p>
 
-        <div class="themes" role="group" aria-label="Editor theme"></div>
-        <div class="options">
-          <label>Type
-            <select id="type">
-              <option value="classic">Classic</option>
-              <option value="inline">Inline</option>
-              <option value="balloon">Balloon</option>
-            </select>
-          </label>
-          <label>Toolbar
-            <select id="toolbar">
-              <option value="full">Everything</option>
-              <option value="basic">Basic</option>
-              <option value="none">None</option>
-            </select>
-          </label>
-          <label>Language
-            <select id="language">
-              <option value="en">English</option>
-              <option value="vi">Tiếng Việt</option>
-            </select>
-          </label>
-          <label><input type="checkbox" id="read-only" /> Read-only</label>
-          <button type="button" id="reset">Reset content</button>
-          <span class="status" id="words"></span>
-        </div>
+        <div class="bench">
+          <div class="write"><div id="editor-host"></div></div>
 
-        <div id="editor-host"></div>
-
-        <div class="output">
-          <div class="tabs" role="group" aria-label="Output format">
-            <button type="button" data-output="code" aria-pressed="true">Code</button>
-            <button type="button" data-output="html" aria-pressed="false">HTML</button>
-            <button type="button" data-output="markdown" aria-pressed="false">Markdown</button>
-            <button type="button" data-output="text" aria-pressed="false">Text</button>
+          <div class="source">
+            <div class="files" role="group" aria-label="Output format">
+              <button type="button" data-output="code" aria-pressed="true">main.ts</button>
+              <button type="button" data-output="html" aria-pressed="false">page.html</button>
+              <button type="button" data-output="markdown" aria-pressed="false">page.md</button>
+              <button type="button" data-output="text" aria-pressed="false">page.txt</button>
+            </div>
+            <div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code id="output"></code></pre></div>
+            <p class="meta"><span id="words"></span><button type="button" id="reset">Start over</button></p>
           </div>
-          <div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code id="output"></code></pre></div>
         </div>
       </section>
 
       <section class="band" aria-labelledby="features-title">
-        <h2 id="features-title">Everything included</h2>
-        <div class="grid">
-          <article><h3>Writing</h3><p>Headings, lists, to-dos, quotes, code blocks and Markdown shortcuts as you type.</p></article>
-          <article><h3>Tables</h3><p>Pick a size, add and remove rows and columns, merge cells, color them and drag column widths.</p></article>
-          <article><h3>Images and video</h3><p>Upload, paste or drop. Resize, align, caption and link. Embed YouTube and Vimeo.</p></article>
-          <article><h3>Commands and mentions</h3><p>A <kbd>/</kbd> menu for blocks and <kbd>@</kbd> mentions from your own data.</p></article>
-          <article><h3>HTML and Markdown</h3><p>Clean semantic HTML from a strict document model, and Markdown both ways.</p></article>
-          <article><h3>Safe by default</h3><p>Input is rebuilt from a schema. Addresses, styles and embeds pass allow lists.</p></article>
-          <article><h3>Accessible</h3><p>Keyboard navigable, labelled controls, checked with automated accessibility tests.</p></article>
-          <article><h3>Yours to extend</h3><p>Plugins add commands, buttons and any ProseMirror plugin.</p></article>
+        <header class="line">
+          <h2 id="features-title">Everything included</h2>
+          <p>No add-ons to buy and no plugin list to assemble before the first paragraph.</p>
+        </header>
+        <!-- A manuscript that shows each feature where it names it. -->
+        <div class="manuscript">
+          <p><b>Write</b> the way you think: <span class="as-heading">headings</span>, <span class="as-quote">quotes</span>, <span class="as-todo">to-dos</span> and <code>code blocks</code>, or type <kbd>#</kbd> <kbd>-</kbd> <kbd>[ ]</kbd> and let Markdown shortcuts do it.</p>
+          <p><b>Arrange</b> it in tables
+            <span class="as-table" aria-hidden="true"><i></i><i></i><i></i><i class="wide"></i><i></i></span>
+            with merged, colored cells and columns you drag. Paste or drop an image, then resize, align, caption and link it. Embed YouTube and Vimeo.</p>
+          <p><b>Call</b> any block with <kbd>/</kbd> and anyone with <span class="as-mention">@Maya</span> from your own data.</p>
+          <p><b>Keep</b> what you wrote as clean <code>HTML</code> or <code>Markdown</code>, both ways. Input is rebuilt from a schema, so a <span class="as-gone">&lt;script&gt;</span> never survives.</p>
+          <p><b>Reach</b> everything from the keyboard, starting with <kbd>Alt</kbd> <kbd>F10</kbd> for the toolbar. Labels and contrast are checked by automated tests.</p>
+          <p><b>Extend</b> it with <span class="as-mark">plugins</span>: your own commands, buttons and any ProseMirror plugin.</p>
         </div>
       </section>
 
       <section class="band" id="themes" aria-labelledby="themes-title">
-        <h2 id="themes-title">Ten themes</h2>
-        <p class="sub">Each changes shape, type and layout as well as color. Pick one to try it above.</p>
-        <div class="gallery"></div>
+        <header class="line">
+          <h2 id="themes-title">Ten themes</h2>
+          <p>Each changes shape, type and layout as well as color. Take one off the shelf.</p>
+        </header>
+        <div id="theme-stage"></div>
+        <ul class="shelf"></ul>
+        <p class="pick" id="theme-about" aria-live="polite"></p>
       </section>
 
       <section class="band" aria-labelledby="frameworks-title">
-        <h2 id="frameworks-title">Use it anywhere</h2>
-        <div class="tabs frameworks" role="group" aria-label="Framework">
-          <button type="button" data-framework="javascript" aria-pressed="true">JavaScript</button>
-          <button type="button" data-framework="react" aria-pressed="false">React</button>
-          <button type="button" data-framework="vue" aria-pressed="false">Vue</button>
-          <button type="button" data-framework="svelte" aria-pressed="false">Svelte</button>
-          <button type="button" data-framework="solid" aria-pressed="false">Solid</button>
-        </div>
-        <div id="framework-code"></div>
-        <p class="sub"><a href="./docs.html">Read the docs</a> or browse the <a href="./api.html">API reference</a>.</p>
+        <header class="line">
+          <h2 id="frameworks-title">Use it anywhere</h2>
+          <p>The same editor everywhere. This is all that changes. <a href="./docs.html">Read the docs</a> or browse the <a href="./api.html">API reference</a>.</p>
+        </header>
+        <ul class="dialects">
+          <li>
+            <h3><a href="./docs.html#quick-start">JavaScript</a></h3>
+            <pre tabindex="0"><code data-language="ts">new LunoEditor('#editor', { onChange });</code></pre>
+            <p class="get"><code>npm install luno-editor</code><button type="button" class="copy" aria-label="Copy the JavaScript install command">Copy</button></p>
+          </li>
+          <li>
+            <h3><a href="./docs.html#react">React</a></h3>
+            <pre tabindex="0"><code data-language="tsx">&lt;LunoEditor value={html} onChange={setHtml} /&gt;</code></pre>
+            <p class="get"><code>npm install luno-editor-react luno-editor react react-dom</code><button type="button" class="copy" aria-label="Copy the React install command">Copy</button></p>
+          </li>
+          <li>
+            <h3><a href="./docs.html#vue">Vue</a></h3>
+            <pre tabindex="0"><code data-language="vue">&lt;LunoEditor v-model="html" /&gt;</code></pre>
+            <p class="get"><code>npm install luno-editor-vue luno-editor vue</code><button type="button" class="copy" aria-label="Copy the Vue install command">Copy</button></p>
+          </li>
+          <li>
+            <h3><a href="./docs.html#svelte">Svelte</a></h3>
+            <pre tabindex="0"><code data-language="svelte">&lt;LunoEditor bind:value={html} /&gt;</code></pre>
+            <p class="get"><code>npm install luno-editor-svelte luno-editor svelte</code><button type="button" class="copy" aria-label="Copy the Svelte install command">Copy</button></p>
+          </li>
+          <li>
+            <h3><a href="./docs.html#solid">Solid</a></h3>
+            <pre tabindex="0"><code data-language="tsx">&lt;LunoEditor value={html()} onChange={(next) =&gt; setHtml(next)} /&gt;</code></pre>
+            <p class="get"><code>npm install luno-editor-solid luno-editor solid-js @solidjs/web</code><button type="button" class="copy" aria-label="Copy the Solid install command">Copy</button></p>
+          </li>
+        </ul>
       </section>
     </main>
     <!--footer-->

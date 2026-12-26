@@ -85,13 +85,13 @@ const nav = (page: string) => {
     `<a href="${href}"${page === name ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
-  <a class="brand" href="./index.html"><img src="../assets/logo.svg" width="28" height="28" alt="" /> Luno Editor <span class="version">v${version}</span></a>
+  <a class="brand" href="./index.html"><img src="../assets/logo.svg" width="26" height="26" alt="" /> Luno <sup>v${version}</sup></a>
   <nav aria-label="Site">
     ${link('./index.html#playground', 'Playground', 'playground')}
     ${link('./docs.html', 'Docs', 'docs.html')}
     ${link('./api.html', 'API', 'api.html')}
-    <a href="https://github.com/lunoeditor/luno-editor">GitHub</a>
-    <a href="https://www.npmjs.com/package/luno-editor">npm</a>
+    <a class="out" href="https://github.com/lunoeditor/luno-editor">GitHub ↗</a>
+    <a href="https://www.npmjs.com/package/luno-editor">npm ↗</a>
   </nav>
   <button type="button" id="search-open" aria-haspopup="dialog">Search <kbd>Ctrl K</kbd></button>
   <button type="button" id="mode" aria-label="Switch between light and dark">◐</button>
@@ -103,7 +103,7 @@ const nav = (page: string) => {
 };
 
 const footer = `<footer class="footer">
-  <p>MIT license · Built on <a href="https://prosemirror.net">ProseMirror</a></p>
+  <p>MIT license · Built on <a href="https://prosemirror.net">ProseMirror</a> · Made by <a href="https://github.com/nghiaomg">nghiaomg</a></p>
   <nav aria-label="Project">
     <a href="https://github.com/lunoeditor/luno-editor/blob/main/CHANGELOG.md">Changelog</a>
     <a href="https://github.com/lunoeditor/luno-editor/blob/main/CONTRIBUTING.md">Contributing</a>

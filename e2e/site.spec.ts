@@ -54,17 +54,39 @@ test('every link within the site leads somewhere', async ({ page }) => {
 test('the playground follows its controls', async ({ page }) => {
   await open(page, 'index.html');
   const output = page.locator('#output');
-  await page.getByRole('button', { name: 'Forest', exact: true }).first().click();
+  await page.locator('#theme').selectOption('forest');
   await expect(page.locator('#editor-host [data-luno-theme="forest"]')).toBeVisible();
   await expect(output).toContainText("theme: 'forest'");
   await page.locator('#type').selectOption('balloon');
   await expect(output).toContainText("type: 'balloon'");
-  await page.getByRole('button', { name: 'Markdown', exact: true }).click();
+  await page.getByRole('button', { name: 'page.md', exact: true }).click();
   await expect(output).toContainText('# Welcome to Luno Editor');
-  await page.getByRole('button', { name: 'Vue', exact: true }).click();
-  await expect(page.locator('#framework-code')).toContainText('v-model');
+  await page.locator('.shelf').getByRole('button', { name: 'Sakura' }).click();
+  await expect(page.locator('#theme-stage [data-luno-theme="sakura"]')).toBeVisible();
+  await expect(page.locator('#theme')).toHaveValue('sakura');
+  await expect(page.locator('.dialects')).toContainText('v-model');
   await page.getByRole('button', { name: 'pnpm', exact: true }).click();
   await expect(page.locator('#install')).toHaveText('pnpm add luno-editor');
+});
+
+test('the sky moves, answers the pointer and can be paused', async ({ page }) => {
+  await open(page, 'index.html');
+  const picture = () => page.locator('.sky').evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  const first = await picture();
+  await expect.poll(picture).not.toBe(first);
+  await page.getByRole('button', { name: 'Pause animation' }).click();
+  const paused = await picture();
+  await page.waitForTimeout(300);
+  expect(await picture()).toBe(paused);
+  await page.getByRole('button', { name: 'Play animation' }).click();
+  await page.locator('.hero').click({ position: { x: 40, y: 200 } });
+  await expect.poll(picture).not.toBe(paused);
+});
+
+test('the sky stays still for those who ask for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, 'index.html');
+  await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible();
 });
 
 test('search opens a result', async ({ page }) => {
