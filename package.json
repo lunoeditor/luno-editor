@@ -1,6 +1,6 @@
 {
   "name": "luno-editor",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Open-source rich text editor built on ProseMirror",
   "keywords": [
     "editor",

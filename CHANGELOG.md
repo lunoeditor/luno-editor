@@ -2,6 +2,12 @@
 
 This project follows [Semantic Versioning](https://semver.org).
 
+## 0.1.2 - 2026-12-26
+
+### Changed
+
+- On phones the toolbar is one row that swipes sideways, instead of wrapping onto several rows. A faded edge shows there is more.
+
 ## 0.1.1 - 2026-12-26
 
 ### Added

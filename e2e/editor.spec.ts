@@ -147,3 +147,49 @@ test('leaves no listeners on the document after being destroyed', async ({ page,
   await recreate();
   expect(await count()).toBe(before);
 });
+
+test.describe('narrow screens', () => {
+  test.use({ viewport: { width: 375, height: 700 } });
+
+  test('keeps the toolbar on one row, with every button reachable', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'touch screens only');
+    // Inside a flex row, the way many layouts hold an editor.
+    await page.evaluate(() => {
+      const host = document.querySelector<HTMLElement>('#host')!;
+      host.parentElement!.style.display = 'flex';
+      host.parentElement!.style.flexDirection = 'column';
+      host.style.alignSelf = 'stretch';
+      document.querySelector<HTMLElement>('main h1')!.remove();
+      host.parentElement!.style.flexDirection = 'row';
+      host.style.flex = '1';
+    });
+    const toolbar = page.locator('.luno-toolbar');
+    const layout = await toolbar.evaluate((el) => ({
+      rows: new Set([...el.children].map((c) => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size,
+      scrolls: el.scrollWidth > el.clientWidth,
+      firstOffset: el.firstElementChild!.getBoundingClientRect().left - el.getBoundingClientRect().left,
+      pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }));
+    expect(layout.rows).toBe(1);
+    expect(layout.scrolls).toBe(true);
+    expect(layout.firstOffset).toBeGreaterThanOrEqual(0);
+    expect(layout.pageOverflow).toBeLessThanOrEqual(0);
+
+    // The last button is off screen until scrolled to, then works.
+    const last = page.getByRole('button', { name: 'Full screen' });
+    await last.click();
+    await expect(page.locator('.luno')).toHaveClass(/luno-fullscreen/);
+  });
+
+  test('wraps the toolbar for a mouse, which cannot swipe', async ({ page, isMobile }) => {
+    test.skip(!!isMobile, 'mouse only');
+    expect(await page.locator('.luno-toolbar').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
+
+  test('opens a dialog from a scrolled button inside the screen', async ({ page }) => {
+    await page.getByRole('button', { name: 'Table', exact: true }).click();
+    const box = (await page.locator('.luno-popover').boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+  });
+});
