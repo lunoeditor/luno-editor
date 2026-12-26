@@ -1,7 +1,7 @@
 import { dropCursor } from 'prosemirror-dropcursor';
 import { gapCursor } from 'prosemirror-gapcursor';
 import { history } from 'prosemirror-history';
-import { type Command, EditorState, Plugin, Selection, type Transaction } from 'prosemirror-state';
+import { type Command, EditorState, Plugin, Selection, TextSelection, type Transaction } from 'prosemirror-state';
 import { columnResizing, tableEditing } from 'prosemirror-tables';
 import { EditorView } from 'prosemirror-view';
 import { commands as coreCommands, isActive } from './commands';
@@ -36,7 +36,7 @@ export interface LunoPlugin {
 }
 
 export interface LunoOptions {
-  /** Initial HTML. Defaults to the current content of the target element. */
+  /** Initial HTML. Defaults to the content of the target element, or the value of a `<textarea>`. */
   data?: string;
   /** classic: toolbar on top; inline: toolbar while focused; balloon: toolbar on selection. */
   type?: 'classic' | 'inline' | 'balloon';
@@ -91,19 +91,24 @@ export class LunoEditor {
   private readOnly: boolean;
   private focused = false;
   private destroyed = false;
+  /** The `<textarea>` the editor stands in for, when created on one. */
+  private field: HTMLTextAreaElement | null = null;
+  private releaseField = () => {};
 
   constructor(target: HTMLElement | string, options: LunoOptions = {}) {
     const host = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
     if (!host) throw new Error(`LunoEditor: no element matches "${target}"`);
 
     this.options = { ...options, type: options.type ?? 'classic' };
-    this.readOnly = !!options.readOnly;
+    const field = host instanceof HTMLTextAreaElement ? host : null;
+    this.field = field;
+    this.readOnly = options.readOnly ?? !!(field?.readOnly || field?.disabled);
     this.t = createTranslator(options.language ?? 'en');
     const plugins = options.plugins ?? [];
     this.commandMap = Object.assign({}, coreCommands, ...plugins.map((p) => p.commands));
 
-    const data = options.data ?? host.innerHTML;
-    host.replaceChildren();
+    const data = options.data ?? (field ? field.value : host.innerHTML);
+    if (!field) host.replaceChildren();
 
     this.element = h('div', {
       class: `luno luno-type-${this.options.type}`,
@@ -115,7 +120,10 @@ export class LunoEditor {
     this.counter = h('span', { class: 'luno-wordcount' });
     this.saveState = h('span', { class: 'luno-save-state', 'aria-live': 'polite' });
     const body = h('div', { class: 'luno-body' });
-    host.appendChild(this.element);
+    // A textarea cannot hold elements, so the editor goes next to it. Staying outside a wrapping
+    // label keeps clicks in the editor from being forwarded to the hidden field.
+    if (field) (field.closest('label') ?? field).after(this.element);
+    else host.appendChild(this.element);
 
     this.view = new EditorView(body, {
       state: EditorState.create({ doc: parseHTML(data, schema), plugins: this.createPlugins(plugins) }),
@@ -129,7 +137,7 @@ export class LunoEditor {
       },
       dispatchTransaction: (transaction) => this.dispatch(transaction),
       transformPastedHTML: cleanPastedHTML,
-      handlePaste: (_view, event) => this.takeFiles(event.clipboardData),
+      handlePaste: (_view, event) => this.takeFiles(event.clipboardData) || this.linkSelection(event.clipboardData),
       handleDrop: (view, event) => {
         const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
         if (!at || !this.hasImages(event.dataTransfer)) return false;
@@ -159,6 +167,7 @@ export class LunoEditor {
     }
 
     this.bindEvents();
+    if (field) this.bindField(field);
     this.refresh();
     options.onReady?.(this);
   }
@@ -341,6 +350,7 @@ export class LunoEditor {
     }
     this.popover.close();
     this.releaseSelectionGuard();
+    this.releaseField();
     this.view.destroy();
     this.element.remove();
     this.emit('destroy');
@@ -369,12 +379,25 @@ export class LunoEditor {
     return true;
   }
 
+  /** A web or mail address pasted over selected text links it, instead of replacing it. */
+  private linkSelection(data: DataTransfer | null): boolean {
+    const text = data?.getData('text/plain').trim() ?? '';
+    if (!/^(?:https?:\/\/|mailto:)\S+$/i.test(text)) return false;
+    const { selection, schema } = this.view.state;
+    const { $from, $to } = selection;
+    // Only a run of text within one block, outside code.
+    if (!(selection instanceof TextSelection) || selection.empty || !$from.sameParent($to)) return false;
+    if (!$from.parent.type.allowsMarkType(schema.marks.link!) || this.isActive('code')) return false;
+    return this.execute('link', text);
+  }
+
   private dispatch(transaction: Transaction) {
     if (this.destroyed) return;
     const before = this.view.state.doc;
     this.view.updateState(this.view.state.apply(transaction));
     const changed = this.view.state.doc !== before;
     this.refresh();
+    if (changed) this.syncField();
     if (changed && !transaction.getMeta('luno-silent')) this.changed();
     this.emit('update');
   }
@@ -443,7 +466,52 @@ export class LunoEditor {
         this.toggleFullscreen(false);
       }
     });
-    this.source.addEventListener('input', () => this.changed());
+    this.source.addEventListener('input', () => {
+      this.syncField();
+      this.changed();
+    });
+  }
+
+  /** Keeps the textarea holding the content, so forms submit it. */
+  private syncField() {
+    if (!this.field) return;
+    this.field.value = this.getData();
+    this.field.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  private bindField(field: HTMLTextAreaElement) {
+    const display = field.style.display;
+    field.style.display = 'none';
+
+    // The field's label names the editor.
+    const label = field.labels?.[0];
+    if (label) {
+      const name = Array.from(label.childNodes, (node) => (node === field ? '' : node.textContent)).join(' ').trim();
+      if (name) this.view.dom.setAttribute('aria-label', name);
+    }
+    const focus = (event: Event) => {
+      event.preventDefault();
+      this.focus();
+    };
+    // A required field that is left empty cannot show the browser's message while hidden.
+    field.addEventListener('invalid', focus);
+    label?.addEventListener('click', focus);
+
+    const { form } = field;
+    const reset = (event: Event) => {
+      // The browser restores the field after this event, so read it a moment later.
+      setTimeout(() => {
+        if (!event.defaultPrevented && !this.destroyed) this.setData(field.defaultValue, { silent: true });
+      });
+    };
+    form?.addEventListener('reset', reset);
+
+    this.releaseField = () => {
+      field.style.display = display;
+      field.removeEventListener('invalid', focus);
+      label?.removeEventListener('click', focus);
+      form?.removeEventListener('reset', reset);
+    };
   }
 
   // ---- plugins -------------------------------------------------------------

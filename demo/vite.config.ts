@@ -32,7 +32,7 @@ const code = (text: string) => `<code>${escapeHTML(text)}</code>`;
 
 function guide(): string {
   const source = readFileSync(resolve(here, 'content/guide.md'), 'utf8');
-  return markdown.render(source).replace(/<h2>(.*?)<\/h2>/g, (_, text: string) => heading(2, text, slug(text)));
+  return markdown.render(source).replace(/<h([23])>(.*?)<\/h\1>/g, (_, level: string, text: string) => heading(level === '2' ? 2 : 3, text, slug(text)));
 }
 
 function reference(): string {

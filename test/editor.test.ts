@@ -336,3 +336,75 @@ describe('shortcuts over a selection', () => {
     expect(editor.getData()).toBe('<p>see <a href="https://example.com">https://example.com</a> </p>');
   });
 });
+
+describe('on a textarea', () => {
+  function field(value: string, html = '<form><textarea name="body"></textarea></form>') {
+    document.body.innerHTML = html;
+    const area = document.querySelector('textarea')!;
+    area.defaultValue = value;
+    return area;
+  }
+
+  it('takes the value, stands beside the field and hands it back', () => {
+    const area = field('<p>Hello</p>');
+    editor = new LunoEditor(area);
+    expect(editor.getData()).toBe('<p>Hello</p>');
+    expect(area.contains(editor.element)).toBe(false);
+    expect(area.nextElementSibling).toBe(editor.element);
+    expect(area.style.display).toBe('none');
+    editor.destroy();
+    expect(area.style.display).toBe('');
+    expect(area.value).toBe('<p>Hello</p>');
+  });
+
+  it('keeps the value up to date, including silent changes', () => {
+    const area = field('<p>a</p>');
+    const heard = vi.fn();
+    area.addEventListener('input', heard);
+    editor = new LunoEditor(area);
+    editor.execute('insertText', 'b');
+    expect(area.value).toBe(editor.getData());
+    editor.setData('<p>c</p>', { silent: true });
+    expect(new FormData(area.form!).get('body')).toBe('<p>c</p>');
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it('follows a form reset', async () => {
+    const area = field('<p>start</p>');
+    editor = new LunoEditor(area);
+    editor.setData('<p>changed</p>');
+    area.form!.reset();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(editor.getData()).toBe('<p>start</p>');
+  });
+
+  it('is named by the label, without moving inside it', () => {
+    const area = field('', '<label>Message <textarea></textarea></label>');
+    editor = new LunoEditor(area);
+    expect(editor.view.dom.getAttribute('aria-label')).toBe('Message');
+    expect(editor.element.closest('label')).toBeNull();
+  });
+});
+
+describe('pasting an address', () => {
+  function paste(data: string, from: number, to: number, text: string) {
+    const e = make(data);
+    e.view.dispatch(e.view.state.tr.setSelection(TextSelection.create(e.view.state.doc, from, to)));
+    const clipboard = { getData: (type: string) => (type === 'text/plain' ? text : ''), files: [], types: ['text/plain'] };
+    const event = Object.assign(new Event('paste', { cancelable: true }), { clipboardData: clipboard });
+    e.view.dom.dispatchEvent(event);
+    return e.getData();
+  }
+
+  it('links the selected text', () => {
+    expect(paste('<p>hello world</p>', 1, 6, 'https://example.com')).toBe('<p><a href="https://example.com">hello</a> world</p>');
+  });
+
+  it('leaves other pastes alone', () => {
+    expect(paste('<p>hello world</p>', 1, 6, 'two words')).toBe('<p>two words world</p>');
+  });
+
+  it('does not link inside code', () => {
+    expect(paste('<pre><code>hello</code></pre>', 1, 6, 'https://example.com')).not.toContain('<a');
+  });
+});

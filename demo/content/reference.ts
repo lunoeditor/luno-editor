@@ -10,7 +10,7 @@ export interface Member {
 }
 
 export const options: Record<keyof LunoOptions, { type: string; initial: string; text: string }> = {
-  data: { type: 'string', initial: "the element's content", text: 'Initial HTML.' },
+  data: { type: 'string', initial: "the element's content, or a textarea's value", text: 'Initial HTML.' },
   type: { type: "'classic' | 'inline' | 'balloon'", initial: "'classic'", text: 'Layout: toolbar on top, toolbar while focused, or toolbar on selection.' },
   toolbar: { type: 'string[] | false', initial: 'DEFAULT_TOOLBAR', text: "Toolbar item names, with `'|'` as a separator. `false` hides the toolbar." },
   language: { type: "'en' | 'vi'", initial: "'en'", text: 'Language of the interface.' },

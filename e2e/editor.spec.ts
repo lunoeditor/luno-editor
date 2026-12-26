@@ -193,3 +193,40 @@ test.describe('narrow screens', () => {
     expect(box.x + box.width).toBeLessThanOrEqual(375);
   });
 });
+
+test('works inside a form, on its textarea', async ({ page }) => {
+  await page.evaluate(() => {
+    window.editor.destroy();
+    document.body.innerHTML = '<form><label for="body">Message</label><textarea id="body" name="body">&lt;p&gt;hello world&lt;/p&gt;</textarea><button>Send</button></form>';
+    const sent: string[] = [];
+    Object.assign(window, { sent });
+    document.querySelector('form')!.addEventListener('submit', (event) => {
+      event.preventDefault();
+      sent.push(String(new FormData(event.target as HTMLFormElement).get('body')));
+    });
+    window.editor = new (window.editor.constructor as typeof import('../src').LunoEditor)('#body');
+  });
+  const content = page.getByRole('textbox', { name: 'Message' });
+  await expect(content).toHaveText('hello world');
+  await expect(page.locator('#body')).toBeHidden();
+  await content.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('!');
+
+  // Neither the link dialog nor find may submit the page's form.
+  await page.evaluate(() => {
+    window.editor.execute('selectAll');
+    window.editor.openLinkDialog();
+  });
+  await page.locator('.luno-popover input[type="text"]').first().fill('https://example.com');
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => window.editor.openFind());
+  await page.locator('.luno-find input[type="text"]').nth(1).press('Enter');
+  expect(await page.evaluate(() => (window as unknown as { sent: string[] }).sent)).toEqual([]);
+
+  await page.getByRole('button', { name: 'Send' }).click();
+  const sent = await page.evaluate(() => (window as unknown as { sent: string[] }).sent);
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toContain('href="https://example.com"');
+  expect(sent[0]).toContain('hello world!');
+});

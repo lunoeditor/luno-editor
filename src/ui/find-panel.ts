@@ -46,9 +46,10 @@ export class FindPanel {
       if (event.key === 'Escape') {
         event.stopPropagation();
         this.close();
-      } else if (event.key === 'Enter' && event.target === this.query) {
+      } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
+        // Enter in a field would otherwise submit a form around the editor.
         event.preventDefault();
-        run(findStep(event.shiftKey ? -1 : 1));
+        if (event.target === this.query) run(findStep(event.shiftKey ? -1 : 1));
       }
     });
   }

@@ -30,6 +30,22 @@ const editor = new LunoEditor('#editor', {
 
 The element's content becomes the document. Pass `data` to start from something else.
 
+### In a form
+
+Create the editor on a `<textarea>`. It takes the field's place, keeps the value up to date so the form submits it, and gives the field back on `destroy()`.
+
+```html
+<form method="post">
+  <label for="body">Message</label>
+  <textarea id="body" name="body"></textarea>
+  <button>Send</button>
+</form>
+```
+
+```ts
+new LunoEditor('#body');
+```
+
 ## Editor types
 
 `classic` keeps the toolbar on top. `inline` shows it while the editor has focus. `balloon` shows a small toolbar next to selected text.

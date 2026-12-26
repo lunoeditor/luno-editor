@@ -31,6 +31,8 @@ function form(editor: LunoEditor, submitLabel: string, fields: HTMLElement[], su
   );
   element.addEventListener('submit', (event) => {
     event.preventDefault();
+    // The editor may sit inside the page's own form, which must not hear this.
+    event.stopPropagation();
     if (submit()) {
       editor.popover.close();
       editor.focus();

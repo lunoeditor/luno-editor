@@ -2,6 +2,17 @@
 
 This project follows [Semantic Versioning](https://semver.org).
 
+## 0.1.3 - 2026-12-26
+
+### Added
+
+- Pasting a web or mail address over selected text links the text.
+
+### Fixed
+
+- Creating the editor on a `<textarea>` now works: it reads the value, keeps it up to date for form submission, follows form reset and gives the field back on `destroy()`. Before, the editor was built inside the textarea, where it could not be seen.
+- Submitting the link, image and other dialogs, or pressing Enter in find and replace, no longer reaches a form that surrounds the editor.
+
 ## 0.1.2 - 2026-12-26
 
 ### Changed

@@ -70,6 +70,12 @@ const editor = new LunoEditor('#editor', {
 });
 ```
 
+In a form, create it on a `<textarea>` instead: the editor takes the field's place and keeps its value up to date, so the form submits the content.
+
+```ts
+new LunoEditor('textarea[name=body]');
+```
+
 ## Features
 
 | Area | What you get |
