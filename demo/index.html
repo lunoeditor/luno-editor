@@ -3,54 +3,112 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Luno Editor · open-source rich text editor demo</title>
-    <meta name="description" content="Try Luno Editor, an MIT-licensed rich text editor, with ten themes, three layouts and two languages." />
+    <title>Luno Editor · the open-source rich text editor that comes complete</title>
+    <meta name="description" content="MIT-licensed rich text editor with tables, images, slash commands, mentions, Markdown and ten themes. For React, Vue, Svelte, Solid or plain JavaScript." />
     <link rel="icon" href="../assets/logo.svg" type="image/svg+xml" />
+    <script>document.documentElement.dataset.mode = localStorage.getItem('luno-mode') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
   </head>
-  <body>
-    <main class="page">
-      <header>
-        <h1><img src="../assets/logo.svg" width="32" height="32" alt="" /> Luno Editor</h1>
-        <p>An open-source rich text editor under the MIT license. Pick a theme and start typing.</p>
-        <nav aria-label="Project links">
-          <code>npm install luno-editor luno-editor-theme</code>
-          <a href="https://github.com/lunoeditor/luno-editor">GitHub</a>
-          <a href="https://www.npmjs.com/package/luno-editor">npm</a>
-        </nav>
-      </header>
-
-      <div class="themes" role="group" aria-label="Themes"></div>
-
-      <div class="options">
-        <label>
-          Type
-          <select id="type">
-            <option value="classic">Classic</option>
-            <option value="inline">Inline</option>
-            <option value="balloon">Balloon</option>
-          </select>
-        </label>
-        <label>
-          Language
-          <select id="language">
-            <option value="en">English</option>
-            <option value="vi">Tiếng Việt</option>
-          </select>
-        </label>
-        <label><input type="checkbox" id="read-only" /> Read-only</label>
-        <span class="status" id="words"></span>
-      </div>
-
-      <div id="editor-host"></div>
-
-      <section class="output" aria-label="Output">
-        <div class="tabs">
-          <button type="button" data-output="html" aria-pressed="true">HTML</button>
-          <button type="button" data-output="markdown" aria-pressed="false">Markdown</button>
+  <body class="home">
+    <!--header-->
+    <main id="main">
+      <section class="hero">
+        <div class="sky" aria-hidden="true"><i class="moon"></i></div>
+        <h1>The rich text editor that <span>comes complete</span></h1>
+        <p class="lead">Tables, images, slash commands, mentions, Markdown and ten themes. One package, MIT licensed, nothing locked behind a paid tier.</p>
+        <div class="actions">
+          <a class="primary" href="./docs.html">Get started</a>
+          <a class="secondary" href="#playground">Try the playground</a>
         </div>
-        <pre id="code" tabindex="0"></pre>
+        <div class="install">
+          <div class="managers" role="group" aria-label="Package manager">
+            <button type="button" data-install="npm install" aria-pressed="true">npm</button>
+            <button type="button" data-install="pnpm add" aria-pressed="false">pnpm</button>
+            <button type="button" data-install="yarn add" aria-pressed="false">yarn</button>
+            <button type="button" data-install="bun add" aria-pressed="false">bun</button>
+          </div>
+          <div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code id="install">npm install luno-editor</code></pre></div>
+        </div>
+      </section>
+
+      <section class="band" id="playground" aria-labelledby="playground-title">
+        <h2 id="playground-title">Playground</h2>
+        <p class="sub">Change anything. The code tab shows what produces what you see.</p>
+
+        <div class="themes" role="group" aria-label="Editor theme"></div>
+        <div class="options">
+          <label>Type
+            <select id="type">
+              <option value="classic">Classic</option>
+              <option value="inline">Inline</option>
+              <option value="balloon">Balloon</option>
+            </select>
+          </label>
+          <label>Toolbar
+            <select id="toolbar">
+              <option value="full">Everything</option>
+              <option value="basic">Basic</option>
+              <option value="none">None</option>
+            </select>
+          </label>
+          <label>Language
+            <select id="language">
+              <option value="en">English</option>
+              <option value="vi">Tiếng Việt</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="read-only" /> Read-only</label>
+          <button type="button" id="reset">Reset content</button>
+          <span class="status" id="words"></span>
+        </div>
+
+        <div id="editor-host"></div>
+
+        <div class="output">
+          <div class="tabs" role="group" aria-label="Output format">
+            <button type="button" data-output="code" aria-pressed="true">Code</button>
+            <button type="button" data-output="html" aria-pressed="false">HTML</button>
+            <button type="button" data-output="markdown" aria-pressed="false">Markdown</button>
+            <button type="button" data-output="text" aria-pressed="false">Text</button>
+          </div>
+          <div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code id="output"></code></pre></div>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="features-title">
+        <h2 id="features-title">Everything included</h2>
+        <div class="grid">
+          <article><h3>Writing</h3><p>Headings, lists, to-dos, quotes, code blocks and Markdown shortcuts as you type.</p></article>
+          <article><h3>Tables</h3><p>Pick a size, add and remove rows and columns, merge cells, color them and drag column widths.</p></article>
+          <article><h3>Images and video</h3><p>Upload, paste or drop. Resize, align, caption and link. Embed YouTube and Vimeo.</p></article>
+          <article><h3>Commands and mentions</h3><p>A <kbd>/</kbd> menu for blocks and <kbd>@</kbd> mentions from your own data.</p></article>
+          <article><h3>HTML and Markdown</h3><p>Clean semantic HTML from a strict document model, and Markdown both ways.</p></article>
+          <article><h3>Safe by default</h3><p>Input is rebuilt from a schema. Addresses, styles and embeds pass allow lists.</p></article>
+          <article><h3>Accessible</h3><p>Keyboard navigable, labelled controls, checked with automated accessibility tests.</p></article>
+          <article><h3>Yours to extend</h3><p>Plugins add commands, buttons and any ProseMirror plugin.</p></article>
+        </div>
+      </section>
+
+      <section class="band" id="themes" aria-labelledby="themes-title">
+        <h2 id="themes-title">Ten themes</h2>
+        <p class="sub">Each changes shape, type and layout as well as color. Pick one to try it above.</p>
+        <div class="gallery"></div>
+      </section>
+
+      <section class="band" aria-labelledby="frameworks-title">
+        <h2 id="frameworks-title">Use it anywhere</h2>
+        <div class="tabs frameworks" role="group" aria-label="Framework">
+          <button type="button" data-framework="javascript" aria-pressed="true">JavaScript</button>
+          <button type="button" data-framework="react" aria-pressed="false">React</button>
+          <button type="button" data-framework="vue" aria-pressed="false">Vue</button>
+          <button type="button" data-framework="svelte" aria-pressed="false">Svelte</button>
+          <button type="button" data-framework="solid" aria-pressed="false">Solid</button>
+        </div>
+        <div id="framework-code"></div>
+        <p class="sub"><a href="./docs.html">Read the docs</a> or browse the <a href="./api.html">API reference</a>.</p>
       </section>
     </main>
+    <!--footer-->
+    <!--search-index-->
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
