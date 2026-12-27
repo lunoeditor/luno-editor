@@ -233,6 +233,10 @@ Markdown has no syntax for underline, colors or fonts, so `getMarkdown()` writes
 
 Releasing: bump `version` in `package.json`, then publish a GitHub release. The `Publish to npm` workflow uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no token is stored. Add this repository and `publish.yml` as a trusted publisher in the package settings on npm, and allow `npm publish`.
 
+## Author
+
+Created and maintained by Lưu Trung Nghĩa ([@nghiaomg](https://github.com/nghiaomg)).
+
 ## License
 
 [MIT](./LICENSE)
